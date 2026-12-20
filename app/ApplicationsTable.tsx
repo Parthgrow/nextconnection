@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Contact } from "@/lib/contact";
 import { computeStats } from "@/lib/stats";
+import { downloadContactsPdf } from "@/lib/export-pdf";
 import StatsPanel from "./StatsPanel";
 
 type Column = {
@@ -83,6 +84,7 @@ export default function ApplicationsTable() {
   const [view, setView] = useState<View>("master");
   const [activeCell, setActiveCell] = useState<{ row: number; col: number } | null>(null);
   const [editing, setEditing] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const cellRefs = useRef<(HTMLElement | null)[][]>([]);
 
   const rowsRef = useRef<Contact[]>([]);
@@ -183,6 +185,18 @@ export default function ApplicationsTable() {
   const dream100Count = rows.filter((r) => r.isDream100).length;
   const visibleRows = view === "dream100" ? rows.filter((r) => r.isDream100) : rows;
   const stats = computeStats(rows);
+
+  async function handleDownloadPdf() {
+    setExporting(true);
+    try {
+      await downloadContactsPdf(
+        visibleRows,
+        view === "dream100" ? "Dream 100" : "Applications"
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
 
   function switchView(next: View) {
     setView(next);
@@ -337,6 +351,14 @@ export default function ApplicationsTable() {
             />
           </div>
         )}
+
+        <button
+          onClick={handleDownloadPdf}
+          disabled={!loaded || exporting || visibleRows.length === 0}
+          className="ml-auto rounded-md border border-zinc-300 dark:border-zinc-700 px-3 py-1 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          {exporting ? "Preparing…" : "Download PDF"}
+        </button>
       </div>
 
       {!loaded ? (
