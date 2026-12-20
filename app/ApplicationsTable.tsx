@@ -10,6 +10,7 @@ import {
   type List,
   type ListId,
 } from "@/lib/contact";
+import { downloadContactsPdf } from "@/lib/export-pdf";
 import { computeStats } from "@/lib/stats";
 import ContactList from "./ContactList";
 import ContactSheet from "./ContactSheet";
@@ -122,6 +123,7 @@ export default function ApplicationsTable() {
   // first render matches the server's "Loading…".
   const [layout, setLayout] = useState<Layout | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const cellRefs = useRef<(HTMLElement | null)[][]>([]);
 
   const rowsRef = useRef<Contact[]>([]);
@@ -249,6 +251,18 @@ export default function ApplicationsTable() {
   const visibleRows = view === "all" ? rows : rows.filter((r) => r.listId === view);
   const stats = computeStats(rows);
   const addTarget: ListId = view === "all" ? DEFAULT_LIST_ID : view;
+
+  async function handleDownloadPdf() {
+    setExporting(true);
+    try {
+      await downloadContactsPdf(
+        visibleRows,
+        view === "all" ? "All contacts" : LIST_DEFINITIONS[view].name
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
 
   function switchView(next: View) {
     setView(next);
@@ -423,9 +437,17 @@ export default function ApplicationsTable() {
           </div>
         )}
 
+        <button
+          onClick={handleDownloadPdf}
+          disabled={!loaded || exporting || visibleRows.length === 0}
+          className="ml-auto rounded-md border border-zinc-300 dark:border-zinc-700 px-2.5 py-1 text-xs hover:bg-zinc-100 dark:hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          {exporting ? "Preparing…" : "Download PDF"}
+        </button>
+
         {layout && (
           <div
-            className="ml-auto inline-flex rounded-md border border-zinc-300 p-0.5 text-xs dark:border-zinc-700"
+            className="inline-flex rounded-md border border-zinc-300 p-0.5 text-xs dark:border-zinc-700"
             role="group"
             aria-label="View"
           >
